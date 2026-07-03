@@ -20,44 +20,69 @@ The primary objective is to build a scalable, fault-tolerant, and production-sty
 
 # 🏗️ Architecture
 
-```
-                  +-------------------+
-                  |   MySQL on EC2    |
-                  +-------------------+
-                           |
-                    AWS Glue (CDC)
-                           |
-                           |
-        +--------------------------------+
-        |                                |
-        |                                |
-        v                                v
-+------------------+         +--------------------+
-|   FTP Server     |         | Amazon S3 Bronze   |
-| Product Catalog  | ------> | Raw Data Lake      |
-| Customer Reviews |  NiFi   +--------------------+
-+------------------+
-                                |
-                                |
-                       Apache Spark (EMR)
-                                |
-                                v
-                     +----------------------+
-                     | Amazon S3 Silver     |
-                     | Cleaned & Validated  |
-                     +----------------------+
-                                |
-                       Apache Spark (EMR)
-                                |
-                                v
-                     +----------------------+
-                     | Amazon S3 Gold       |
-                     | Business Analytics   |
-                     +----------------------+
-                          |             |
-                          |             |
-                    Amazon Redshift   DynamoDB
-```
+                                    END-TO-END E-COMMERCE MEDALLION DATA LAKE
+                        Batch Processing | 17M+ Records | Apache Spark on Amazon EMR
+
+                                          ┌─────────────────────────┐
+                                          │      Source Systems     │
+                                          └─────────────────────────┘
+                                                    │
+                    ┌───────────────────────────────┴───────────────────────────────┐
+                    │                                                               │
+      ┌──────────────────────────┐                                  ┌────────────────────────┐
+      │ MySQL on Amazon EC2      │                                  │ FTP Server on EC2      │
+      │                          │                                  │                        │
+      │ Customers (500K+)        │                                  │ product_catalog.csv    │
+      │ Products (100K+)         │                                  │ customer_reviews.csv   │
+      │ Orders (17M+)            │                                  │                        │
+      └──────────────┬───────────┘                                  └─────────────┬──────────┘
+                     │                                                          │
+             AWS Glue (CDC)                                            Apache NiFi
+                     │                                                          │
+     Incremental Load using lastmodified                           List → Fetch → Validate
+                     │                                                          │
+                     └──────────────────────────────┬───────────────────────────┘
+                                                    │
+                                      Amazon S3 Bronze Layer
+                              Raw Data Lake (CSV + Parquet)
+                                                    │
+                                DynamoDB CDC Checkpoints
+                                                    │
+                                        Apache Spark
+                                   Amazon EMR Cluster
+                                                    │
+                      ┌─────────────────────────────┴────────────────────────────┐
+                      │                                                          │
+             Silver Layer                                             Data Quality Engine
+             Clean & Standardize                                      Schema Validation
+             Deduplication                                            Null Checks
+             Type Casting                                             Business Rules
+             Header Normalization                                     Duplicate Removal
+             SCD Type 2                                               Data Enrichment
+                                                    │
+                                        Amazon S3 Silver
+                                                    │
+                                        Apache Spark
+                                   Amazon EMR Cluster
+                                                    │
+                      ┌─────────────────────────────┴─────────────────────────────┐
+                      │                                                           │
+                    Gold Layer                                            Business Aggregations
+                    Customer Summary                                       Product Analytics
+                    Orders Summary                                         Customer Segmentation
+                    Review Analytics                                       Customer Lifetime Value
+                                                    │
+                                        Amazon S3 Gold
+                                                    │
+                          ┌─────────────────────────┴──────────────────────────┐
+                          │                                                    │
+                  Amazon Redshift                                    Amazon DynamoDB
+              Analytics Warehouse                                Operational Lookups
+                          │                                                    │
+                          └─────────────────────────┬──────────────────────────┘
+                                                    │
+                                         Power BI / Tableau /
+                                         Amazon QuickSight
 
 ---
 
