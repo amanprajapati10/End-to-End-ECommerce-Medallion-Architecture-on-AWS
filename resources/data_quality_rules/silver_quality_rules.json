@@ -1,0 +1,29 @@
+{
+  "orders_table": {
+    "completeness": ["order_id"],
+    "uniqueness": ["order_id"]
+  },
+  "customers_table": {
+    "completeness": ["customer_id", "first_name", "email"],
+    "uniqueness": ["customer_id"],
+    "business_rules": {
+      "email_regex": "^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$"
+    }
+  },
+  "product_table": {
+    "completeness": ["product_id", "product_name", "category"],
+    "uniqueness": ["product_id"],
+    "data_types": {
+      "price": "decimal(10,2)",
+      "stock_quantity": "int"
+    },
+    "business_rules": {
+      "min_price": 0.01,
+      "min_stock": 0
+    }
+  },
+  "product_catalog": {
+    "completeness": ["product_id"]
+  },
+  "customer_reviews": { "completeness": ["review_id"] }
+}
